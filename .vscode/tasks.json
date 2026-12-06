@@ -1,0 +1,16 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Generate Android platform files",
+			"type": "shell",
+			"command": "flutter",
+			"args": [
+				"create",
+				"--platforms=android",
+				"."
+			],
+			"isBackground": false
+		}
+	]
+}
