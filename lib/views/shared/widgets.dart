@@ -129,8 +129,7 @@ class BrandHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color =
-        responder ? AppColors.responderGreen : AppColors.primaryRed;
+    final color = responder ? AppColors.responderGreen : AppColors.primaryRed;
     return Column(
       children: [
         Container(
@@ -228,6 +227,7 @@ class AppTextField extends StatelessWidget {
     this.keyboardType,
     this.obscureText = false,
     this.maxLines = 1,
+    this.controller,
     super.key,
   });
 
@@ -237,6 +237,7 @@ class AppTextField extends StatelessWidget {
   final TextInputType? keyboardType;
   final bool obscureText;
   final int maxLines;
+  final TextEditingController? controller;
 
   @override
   Widget build(BuildContext context) {
@@ -253,6 +254,7 @@ class AppTextField extends StatelessWidget {
         ),
         const SizedBox(height: 7),
         TextField(
+          controller: controller,
           keyboardType: keyboardType,
           obscureText: obscureText,
           maxLines: obscureText ? 1 : maxLines,

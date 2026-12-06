@@ -1,15 +1,77 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/constants/route_names.dart';
 import '../../core/theme/app_colors.dart';
+import '../../features/auth/presentation/auth_controller.dart';
 import '../shared/widgets.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
   @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _signIn() async {
+    if (_emailController.text.trim().isEmpty ||
+        _passwordController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter your email and password.')),
+      );
+      return;
+    }
+
+    final auth = context.read<AuthController>();
+    final success = await auth.signIn(
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
+    if (!mounted) return;
+    if (success) {
+      context.go(RouteNames.medicalDetails);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(auth.errorMessage ?? 'Sign in failed.')),
+      );
+    }
+  }
+
+  Future<void> _resetPassword() async {
+    final email = _emailController.text.trim();
+    if (email.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter your email first.')),
+      );
+      return;
+    }
+    final auth = context.read<AuthController>();
+    await auth.sendPasswordResetEmail(email);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          auth.errorMessage ?? 'Password reset email sent.',
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final isLoading = context.watch<AuthController>().isLoading;
     return AuthLayout(
       child: Column(
         children: [
@@ -20,29 +82,31 @@ class LoginScreen extends StatelessWidget {
             subtitle: 'Sign in to access your emergency profile.',
             child: Column(
               children: [
-                const AppTextField(
+                AppTextField(
                   label: 'Email',
                   hint: 'Enter your email',
                   keyboardType: TextInputType.emailAddress,
                   prefix: Icons.mail_outline,
+                  controller: _emailController,
                 ),
                 const SizedBox(height: 15),
-                const AppTextField(
+                AppTextField(
                   label: 'Password',
                   hint: 'Enter your password',
                   obscureText: true,
                   prefix: Icons.lock_outline,
+                  controller: _passwordController,
                 ),
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () {},
+                    onPressed: isLoading ? null : _resetPassword,
                     child: const Text('Forgot password?'),
                   ),
                 ),
                 PrimaryButton(
-                  label: 'Sign in',
-                  onPressed: () => context.go(RouteNames.medicalDetails),
+                  label: isLoading ? 'Signing in...' : 'Sign in',
+                  onPressed: isLoading ? null : _signIn,
                 ),
               ],
             ),
