@@ -1,17 +1,25 @@
-# resq_flutter
+# ResQ
 
-A new Flutter project.
+ResQ provides public medical QR profiles and an approval-gated responder portal.
 
-## Getting Started
+## Firestore data model
 
-This project is a starting point for a Flutter application.
+- `users/{uid}`: public account name, phone, email, and `role: patient`.
+- `medicalProfiles/{uid}`: patient ID, blood group, allergies, insurance, emergency contacts, and notes.
+- `responders/{uid}`: responder ID, contact details, license/employee ID, facility, and approval status.
 
-A few resources to get you started if this is your first Flutter project:
+Passwords are managed by Firebase Authentication and are never written to Firestore. A patient QR contains only `RESQ:patient:<uid>`; approved responders use that ID to request the protected medical profile.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Responder approval
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Responder applications are created with `status: pending`. The displayed ID is `RSP-<Firebase Auth UID>`; the matching Firestore document is `responders/{uid}` (without the `RSP-` prefix). To approve an application, an administrator must verify the credentials and change that document's `status` field to `approved` in the Firebase console. Set it to `rejected` to deny access. Applicants cannot change their own status. The app allows patient lookup and scanning only after approval.
+
+## Deploy Firestore rules
+
+The rules in `firestore.rules` restrict medical-profile reads to the patient and approved responders. Before using real patient data, deploy the rules to the Firebase project:
+
+```shell
+firebase deploy --only firestore:rules --project <firebase-project-id>
+```
+
+Select the Firebase project that matches the app's native Firebase configuration. The rules must be deployed before testing account creation, profile saving, or responder approval.

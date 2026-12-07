@@ -1,10 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/constants/route_names.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/ui_helpers.dart';
+import '../../features/auth/domain/app_user.dart';
+import '../../features/auth/presentation/auth_controller.dart';
+import '../../features/patient/data/patient_repository.dart';
 import '../shared/widgets.dart';
 import 'widgets/resq_chatbot_dialog.dart';
 import 'widgets/user_profile_dialog.dart';
@@ -14,6 +18,18 @@ class QrPageScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final user = context.watch<AuthController>().user;
+    if (user == null || user.role != AppRole.patient) {
+      return PatientScaffold(
+        title: 'ResQ',
+        child: const EmptyState(
+          icon: Icons.lock_outline,
+          title: 'Sign in required',
+          message: 'Sign in to view your emergency QR.',
+        ),
+      );
+    }
+
     return PatientScaffold(
       title: 'ResQ',
       actions: [
@@ -67,7 +83,7 @@ class QrPageScreen extends StatelessWidget {
                       border: Border.all(color: const Color(0xFFF0DADA)),
                     ),
                     child: QrImageView(
-                      data: 'resq-ui-preview',
+                      data: PatientRepository.qrPayloadForUid(user.uid),
                       size: 210,
                       backgroundColor: Colors.white,
                       eyeStyle: QrEyeStyle(color: AppColors.text),
@@ -75,8 +91,8 @@ class QrPageScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'QR preview · account linking not configured',
+                  Text(
+                    'Patient ID: ${PatientRepository.patientIdForUid(user.uid)}',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.mutedText, fontSize: 12),
                   ),
@@ -119,6 +135,13 @@ class QrPageScreen extends StatelessWidget {
             subtitle: 'Keep important health information together.',
           ),
           const SizedBox(height: 12),
+          ActionTile(
+            icon: Icons.edit_note,
+            title: 'Edit medical profile',
+            subtitle: 'Update your emergency details',
+            onTap: () => context.push(RouteNames.medicalDetails),
+          ),
+          const SizedBox(height: 10),
           ActionTile(
             icon: Icons.folder_open_outlined,
             title: 'Medical reports',
