@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import '../../core/constants/route_names.dart';
 import '../../core/theme/app_colors.dart';
 import '../../features/auth/presentation/auth_controller.dart';
+import '../../features/auth/domain/app_user.dart';
+import '../../features/patient/data/patient_repository.dart';
 import '../shared/widgets.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -41,7 +44,33 @@ class _LoginScreenState extends State<LoginScreen> {
     );
     if (!mounted) return;
     if (success) {
-      context.go(RouteNames.medicalDetails);
+      final user = auth.user!;
+      if (user.role == AppRole.responder) {
+        context.go(
+          user.isApprovedResponder
+              ? RouteNames.responderHome
+              : RouteNames.responderPending,
+        );
+        return;
+      }
+
+      try {
+        final hasProfile =
+            await context.read<PatientRepository>().hasMedicalProfile(user.uid);
+        if (!mounted) return;
+        context.go(
+          hasProfile ? RouteNames.qrHome : RouteNames.medicalDetails,
+        );
+      } on FirebaseException catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error.message ?? 'Could not load your medical profile.',
+            ),
+          ),
+        );
+      }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(auth.errorMessage ?? 'Sign in failed.')),

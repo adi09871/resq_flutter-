@@ -1,0 +1,121 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function owns(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isApprovedResponder() {
+      return signedIn()
+          && exists(
+            /databases/$(database)/documents/responders/$(request.auth.uid)
+          )
+          && get(
+            /databases/$(database)/documents/responders/$(request.auth.uid)
+          ).data.status == 'approved';
+    }
+
+    match /users/{uid} {
+      allow create: if owns(uid)
+          && request.resource.data.role == 'patient'
+          && request.resource.data.keys().hasAll([
+            'fullName', 'phoneNumber', 'email', 'role', 'createdAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'fullName', 'phoneNumber', 'email', 'role', 'createdAt'
+          ])
+          && request.resource.data.fullName is string
+          && request.resource.data.phoneNumber is string
+          && request.resource.data.email is string
+          && request.resource.data.createdAt is timestamp;
+      allow read: if owns(uid);
+      allow update: if owns(uid)
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['fullName', 'phoneNumber', 'email']);
+      allow delete: if false;
+    }
+
+    match /responders/{uid} {
+      allow create: if owns(uid)
+          && request.resource.data.status == 'pending'
+          && request.resource.data.keys().hasAll([
+            'responderId',
+            'fullName',
+            'phoneNumber',
+            'email',
+            'licenseNumber',
+            'facilityName',
+            'status',
+            'createdAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'responderId',
+            'fullName',
+            'phoneNumber',
+            'email',
+            'licenseNumber',
+            'facilityName',
+            'status',
+            'createdAt'
+          ])
+          && request.resource.data.responderId is string
+          && request.resource.data.fullName is string
+          && request.resource.data.phoneNumber is string
+          && request.resource.data.email is string
+          && request.resource.data.licenseNumber is string
+          && request.resource.data.facilityName is string
+          && request.resource.data.createdAt is timestamp;
+      allow read: if owns(uid);
+      allow update, delete: if false;
+    }
+
+    match /medicalProfiles/{uid} {
+      allow read: if owns(uid) || isApprovedResponder();
+      allow create, update: if owns(uid)
+          && request.resource.data.patientId == uid
+          && request.resource.data.keys().hasAll([
+            'patientId',
+            'fullName',
+            'bloodGroup',
+            'allergies',
+            'insuranceProvider',
+            'policyNumber',
+            'emergencyContact1',
+            'emergencyContact2',
+            'medicalNotes',
+            'updatedAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'patientId',
+            'fullName',
+            'bloodGroup',
+            'allergies',
+            'insuranceProvider',
+            'policyNumber',
+            'emergencyContact1',
+            'emergencyContact2',
+            'medicalNotes',
+            'updatedAt'
+          ])
+          && request.resource.data.fullName is string
+          && request.resource.data.bloodGroup is string
+          && request.resource.data.allergies is string
+          && request.resource.data.insuranceProvider is string
+          && request.resource.data.policyNumber is string
+          && request.resource.data.emergencyContact1 is string
+          && request.resource.data.emergencyContact2 is string
+          && request.resource.data.medicalNotes is string
+          && request.resource.data.updatedAt is timestamp;
+      allow delete: if owns(uid);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

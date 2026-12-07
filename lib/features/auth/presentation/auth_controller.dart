@@ -35,6 +35,36 @@ class AuthController extends ChangeNotifier {
     );
   }
 
+  Future<bool> createResponderAccount({
+    required String fullName,
+    required String phoneNumber,
+    required String email,
+    required String password,
+    required String licenseNumber,
+    required String facilityName,
+  }) {
+    return _run(
+      () => _repository.createResponderAccount(
+        fullName: fullName,
+        phoneNumber: phoneNumber,
+        email: email,
+        password: password,
+        licenseNumber: licenseNumber,
+        facilityName: facilityName,
+      ),
+    );
+  }
+
+  Future<bool> refreshCurrentUser() {
+    return _run(_repository.currentUserProfile);
+  }
+
+  Future<void> signOut() async {
+    await _repository.signOut();
+    user = null;
+    notifyListeners();
+  }
+
   Future<void> sendPasswordResetEmail(String email) async {
     isLoading = true;
     errorMessage = null;
@@ -81,8 +111,25 @@ class AuthController extends ChangeNotifier {
           return 'Password must contain at least 6 characters.';
         case 'network-request-failed':
           return 'Check your internet connection.';
+        case 'account-profile-missing':
+        case 'invalid-account-profile':
+          return 'This account profile is incomplete. Contact support.';
+        case 'no-current-user':
+          return 'Please sign in again.';
+        case 'account-setup-failed':
+          return error.message ?? 'Account setup failed. Contact support.';
         default:
           return 'Authentication failed. Please try again.';
+      }
+    }
+    if (error is FirebaseException) {
+      switch (error.code) {
+        case 'permission-denied':
+          return 'Your account does not have permission to access this data.';
+        case 'unavailable':
+          return 'The service is temporarily unavailable. Try again shortly.';
+        default:
+          return error.message ?? 'A Firebase service error occurred.';
       }
     }
     return 'Something went wrong. Please try again.';

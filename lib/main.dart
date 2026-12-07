@@ -11,6 +11,7 @@ import 'routes/app_router.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/presentation/auth_controller.dart';
 import 'core/services/performance_service.dart';
+import 'features/patient/data/patient_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,6 +41,7 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (_) => AuthController(authRepository),
         ),
+        Provider(create: (_) => PatientRepository()),
       ],
       child: const ResQApp(),
     ),
